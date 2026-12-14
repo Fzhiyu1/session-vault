@@ -1,0 +1,33 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install backup tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y rclone
+          curl -fsSL --retry 3 -o restic.bz2 https://github.com/restic/restic/releases/download/v0.18.1/restic_0.18.1_linux_amd64.bz2
+          echo "680838f19d67151adba227e1570cdd8af12c19cf1735783ed1ba928bc41f363d  restic.bz2" | sha256sum --check
+          bunzip2 restic.bz2
+          sudo install -m 755 restic /usr/local/bin/restic
+          restic version
+          rclone version
+      - run: python -m pip install '.[mcp]' ruff
+      - run: ruff check session_vault tests
+      - run: ruff format --check session_vault tests
+      - run: python -m unittest discover -s tests -v
+      - run: session-vault --version

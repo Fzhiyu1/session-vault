@@ -1,0 +1,16 @@
+{
+  "host": "laptop",
+  "attachments": false,
+  "databases": true,
+  "index": true,
+  "min_free_gib": 8,
+  "peers": [
+    {
+      "host": "desktop",
+      "alias": "workstation",
+      "roots": [".codex/sessions", ".codex/archived_sessions"]
+    }
+  ],
+  "remote": "cloud:agent-archive",
+  "rclone_config": "~/.config/rclone/rclone.conf"
+}
