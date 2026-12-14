@@ -18,12 +18,17 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install backup tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y rclone
-          curl -fsSL --retry 3 -o restic.bz2 https://github.com/restic/restic/releases/download/v0.18.1/restic_0.18.1_linux_amd64.bz2
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 -o rclone.zip https://github.com/rclone/rclone/releases/download/v1.72.1/rclone-v1.72.1-linux-amd64.zip
+          echo "b5c9b2fb6ada8a400c5fc5d48cd112dc1adea21a3b73b03857059374dd8a78d0  rclone.zip" | sha256sum --check
+          unzip -j rclone.zip '*/rclone'
+          curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 -o restic.bz2 https://github.com/restic/restic/releases/download/v0.18.1/restic_0.18.1_linux_amd64.bz2
           echo "680838f19d67151adba227e1570cdd8af12c19cf1735783ed1ba928bc41f363d  restic.bz2" | sha256sum --check
           bunzip2 restic.bz2
-          sudo install -m 755 restic /usr/local/bin/restic
+          mkdir -p "$RUNNER_TEMP/tools"
+          install -m 755 restic rclone "$RUNNER_TEMP/tools/"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/tools:$PATH"
           restic version
           rclone version
       - run: python -m pip install '.[mcp]' ruff
